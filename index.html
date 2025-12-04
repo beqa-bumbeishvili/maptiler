@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MapLibre Europe Map with MapTiler</title>
+    <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet">
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js" defer></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        }
+        #map {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <script>
+        window.onload = function() {
+            const MAPTILER_API_KEY = 'UvAuXNFHwwBIXdgVZMdl';
+            
+            const map = new maplibregl.Map({
+            container: 'map',
+            style: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_API_KEY}`,
+            center: [10.0, 51.0], // Centered on Europe
+            zoom: 4
+        });
+        
+        map.addControl(new maplibregl.NavigationControl());
+        
+        map.on('load', () => {
+            // Add Germany GeoJSON boundary
+            map.addSource('germany', {
+                type: 'geojson',
+                data: 'https://raw.githubusercontent.com/johan/world.geo.json/master/countries/DEU.geo.json'
+            });
+            
+            // Add Germany fill layer with distinct color
+            map.addLayer({
+                id: 'germany-fill',
+                type: 'fill',
+                source: 'germany',
+                paint: {
+                    'fill-color': '#0080ff',
+                    'fill-opacity': 0.3
+                }
+            });
+            
+            // Add MapTiler satellite overlay
+            map.addSource('maptiler-satellite', {
+                type: 'raster',
+                tiles: [
+                    `https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${MAPTILER_API_KEY}`
+                ],
+                tileSize: 512
+            });
+            
+            map.addLayer({
+                id: 'satellite-overlay',
+                type: 'raster',
+                source: 'maptiler-satellite',
+                paint: {
+                    'raster-opacity': 0.8
+                }
+            }, 'germany-fill'); // Place below Germany fill
+            
+            // Clip satellite to Germany only
+            map.setFilter('satellite-overlay', ['==', ['get', 'admin'], 'Germany']);
+            
+            // Add Germany border
+            map.addLayer({
+                id: 'germany-border',
+                type: 'line',
+                source: 'germany',
+                paint: {
+                    'line-color': '#ff0000',
+                    'line-width': 3
+                }
+            });
+        });
+        };
+    </script>
+</body>
+</html>
